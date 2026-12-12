@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>English Football — Fixtures Dashboard</title>
+<style>
+:root{--bg:#0e1116;--panel:#161b22;--line:#232a33;--ink:#e6edf3;--mut:#8b949e;--mut2:#6e7681;
+--win:#2ea043;--draw:#d4a017;--loss:#da3633;--acc:#7c5cff;--oddbg:#132a1e;--oddln:#1e4a33;--odd:#3fb950;
+--gGreen:#2ea043;--gAmber:#d4a017;--gRed:#e5534b;--gDark:#8b1a14;}
+*{box-sizing:border-box;}
+body{background:var(--bg);color:var(--ink);font-family:"Segoe UI",Arial,sans-serif;margin:0;padding:0 18px 60px;}
+.wrap{max-width:1180px;margin:0 auto;}
+.title{display:flex;align-items:center;gap:10px;font-size:26px;font-weight:800;margin:0;padding-top:22px;}
+.sub{color:var(--mut);font-size:13px;margin:8px 0 16px;}
+.tabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.tab{background:#1b2129;border:1px solid var(--line);color:var(--ink);border-radius:22px;padding:7px 15px;font-size:13.5px;cursor:pointer;}
+.tab.active{background:#173a6b;border-color:#1f4e8c;color:#fff;}
+.src{color:var(--mut);font-size:12.5px;width:100%;margin-top:4px;}
+.src .dot{color:#d4a017;} .src.live .dot{color:#2ea043;}
+.sortbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 4px;}
+.sortbar .lbl{color:var(--mut);font-size:13px;font-weight:600;}
+.sortbar select{background:#1b2129;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 12px;font-size:13.5px;cursor:pointer;}
+.sortbar .dir{background:#1b2129;border:1px solid var(--line);color:var(--ink);border-radius:8px;width:36px;height:36px;font-size:14px;cursor:pointer;}
+.stickybar{position:sticky;top:0;z-index:60;background:rgba(14,17,22,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);margin:12px -18px 10px;padding:10px 18px;}
+.stickybar .inner{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.stickybar .lbl{color:var(--mut);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-right:2px;}
+.smode{background:#1b2129;border:1px solid var(--line);color:var(--ink);border-radius:20px;padding:8px 16px;font-size:13.5px;cursor:pointer;font-weight:600;}
+.smode.active{background:var(--acc);border-color:var(--acc);color:#0e1116;}
+.legend{color:var(--mut);font-size:12px;margin:10px 0 20px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+.badge{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;font-size:11px;font-weight:800;color:#fff;}
+.b-w{background:var(--win);} .b-d{background:var(--draw);} .b-l{background:var(--loss);}
+.dia{width:8px;height:8px;transform:rotate(45deg);border-radius:1px;margin:4px auto 0;}
+.sw{width:14px;height:9px;border-radius:2px;display:inline-block;vertical-align:middle;}
+.league-head{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800;margin:22px 0 14px;}
+.league-head .bar{width:8px;height:24px;border-radius:4px;background:var(--acc);}
+.league-head .count{color:var(--mut);font-weight:600;font-size:15px;}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:18px;}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;}
+.card .top{display:flex;justify-content:space-between;color:var(--mut);font-size:12.5px;}
+.card .sortnote{color:var(--acc);font-weight:700;}
+.card .ha{display:flex;justify-content:space-between;color:var(--mut2);font-size:11px;letter-spacing:.5px;margin-top:10px;}
+.teams{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;margin-top:2px;}
+.teams .tn{font-size:17px;font-weight:800;line-height:1.15;}
+.teams .away{text-align:right;}
+.teams .v{color:var(--mut2);font-size:13px;padding:0 8px;text-align:center;}
+.pos{font-size:11px;color:var(--mut);margin-top:3px;}
+.formline{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;margin-top:8px;}
+.badges{display:flex;gap:4px;} .badges.right{justify-content:flex-end;}
+.bcell{display:flex;flex-direction:column;align-items:center;}
+.ptsmid{text-align:center;font-size:11px;color:var(--mut);line-height:1.5;white-space:nowrap;}
+.ptsmid .diff{color:#c9d1d9;font-weight:700;}
+.pts{font-size:11px;color:var(--mut);font-weight:700;}
+.split{border-top:1px dashed var(--line);margin:14px 0 6px;}
+.subhead{display:flex;justify-content:space-between;color:var(--mut);font-size:11.5px;margin-bottom:6px;}
+.stat{display:grid;grid-template-columns:52px 1fr 62px 1fr 52px;align-items:center;gap:6px;margin:6px 0;font-size:12.5px;}
+.stat .hv{text-align:left;font-weight:700;} .stat .av{text-align:right;font-weight:700;}
+.stat .lab{text-align:center;color:var(--mut2);font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;}
+.track{height:7px;border-radius:4px;background:#20262e;position:relative;overflow:hidden;}
+.fill{position:absolute;top:0;bottom:0;border-radius:4px;} .fillH{left:0;} .fillA{right:0;}
+.c-green{background:var(--gGreen);} .c-orange{background:var(--gAmber);} .c-red{background:var(--gRed);} .c-darkred{background:var(--gDark);}
+.rngwrap{border-top:1px solid var(--line);margin-top:12px;padding-top:10px;}
+.rng{display:grid;grid-template-columns:1fr 90px 1fr;align-items:center;gap:8px;margin:5px 0;font-size:12.5px;}
+.rng .l{text-align:right;font-weight:700;} .rng .r{text-align:left;font-weight:700;}
+.rng .c{text-align:center;color:var(--mut2);font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;}
+.oddwrap{border-top:1px solid var(--line);margin-top:12px;padding-top:10px;}
+.odds{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px;}
+.odd{background:var(--oddbg);border:1px solid var(--oddln);border-radius:6px;padding:4px 3px;text-align:center;}
+.odd .l{font-size:7.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.3px;}
+.odd .v{font-size:12.5px;font-weight:800;color:var(--odd);line-height:1.3;}
+.foot{color:var(--mut2);font-size:12px;margin-top:26px;text-align:center;}
+code{background:#1b2129;padding:1px 5px;border-radius:4px;color:#c9d1d9;}
+@media(max-width:900px){.grid{grid-template-columns:1fr;}}
+@media(max-width:560px){
+ body{padding:0 12px 50px;} .title{font-size:20px;padding-top:16px;}
+ .tab{padding:6px 12px;font-size:12.5px;}
+ .stickybar{margin:10px -12px 8px;padding:9px 12px;} .smode{padding:8px 13px;font-size:13px;}
+ .stickybar .lbl{width:100%;margin-bottom:2px;} .sortbar select{flex:1;min-width:0;}
+ .badge{width:24px;height:24px;font-size:12px;}
+ .stat{grid-template-columns:46px 1fr 56px 1fr 46px;gap:5px;font-size:12px;}
+ .rng{grid-template-columns:1fr 78px 1fr;font-size:12px;} .odd .v{font-size:13px;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="title"><span>&#9917;</span> English Football — Fixtures</h1>
+  <div class="sub">Top 4 divisions &middot; season averages &middot; Bet365 odds &middot; colours = percentile within each league</div>
+  <div class="tabs">
+    <div class="tab active" data-league="all">All</div>
+    <div class="tab" data-league="PL">Premier League</div>
+    <div class="tab" data-league="CH">Championship</div>
+    <div class="tab" data-league="L1">League One</div>
+    <div class="tab" data-league="L2">League Two</div>
+    <div class="src" id="srcTag"><span class="dot">&#9679;</span> <span id="srcTxt">Loading&hellip;</span></div>
+  </div>
+  <div class="sortbar">
+    <span class="lbl">Sort by</span>
+    <select id="sortSel">
+      <option value="kickoff">Kick-off time</option>
+      <option value="overallFormDiff">Overall form difference (pts)</option>
+      <option value="venueFormDiff">Home/Away form difference (pts)</option>
+      <option value="homeAvgG">Home team AVG.G</option>
+      <option value="awayAvgG">Away team AVG.G</option>
+      <option value="sumAvgG">Sum of home + away AVG.G</option>
+    </select>
+    <button class="dir" id="dirBtn">&#9650;</button>
+  </div>
+</div>
+<div class="stickybar"><div class="inner">
+  <span class="lbl">Stats</span>
+  <button class="smode active" data-mode="attacking">Attacking</button>
+  <button class="smode" data-mode="defending">Defending</button>
+  <button class="smode" data-mode="homefor">Home for</button>
+  <button class="smode" data-mode="awayfor">Away for</button>
+</div></div>
+<div class="wrap">
+  <div class="legend">
+    <span class="badge b-w">W</span><span class="badge b-d">D</span><span class="badge b-l">L</span> form (latest result on the outside edge)
+    &nbsp;&middot;&nbsp; &#9670;
+    <span class="dia" style="display:inline-block;background:var(--gGreen)"></span>O2
+    <span class="dia" style="display:inline-block;background:var(--gAmber)"></span>=2
+    <span class="dia" style="display:inline-block;background:var(--gRed)"></span>U2
+    &nbsp;&middot;&nbsp; bars:
+    <span class="sw" style="background:var(--gGreen)"></span>top 10%
+    <span class="sw" style="background:var(--gAmber)"></span>top 34%
+    <span class="sw" style="background:var(--gRed)"></span>top 85%
+    <span class="sw" style="background:var(--gDark)"></span>rest
+  </div>
+  <div id="leagues"></div>
+  <p class="foot">Season averages. Expected range = min/max of the two sides in that match-up, rounded out. P(&ge;1) = <code>1 &minus; POISSON.DIST(0, avg, FALSE)</code>. Odds Bet365 decimal.</p>
+</div>
+
+<!-- =========================================================================
+     PASTE YOUR DATA HERE
+     In Excel select your fixtures table INCLUDING the header row, copy,
+     and replace everything between the two backtick ` characters.
+     Columns are matched BY NAME, so extra/reordered columns are fine.
+     ========================================================================= -->
+<script>
+var RAWDATA = `code	name	home_id	home_name	away_id	away_name	kickoff_BST	odds_home	odds_draw	odds_away	odds_btts_yes	odds_over15	odds_over25	home_form.last5_result	home_form.last4_result	home_form.last3_result	home_form.last2_result	home_form.last_result	home_form.last5_result_home	home_form.last4_result_home	home_form.last3_result_home	home_form.last2_result_home	home_form.last_result_home	home_form.last5_goals	home_form.last4_goals	home_form.last3_goals	home_form.last2_goals	home_form.last_goals	home_form.last5_goals_home	home_form.last4_goals_home	home_form.last3_goals_home	home_form.last2_goals_home	home_form.last_goals_home	away_form.last5_result	away_form.last4_result	away_form.last3_result	away_form.last2_result	away_form.last_result	away_form.last5_result_away	away_form.last4_result_away	away_form.last3_result_away	away_form.last2_result_away	away_form.last_result_away	away_form.last5_goals	away_form.last4_goals	away_form.last3_goals	away_form.last2_goals	away_form.last_goals	away_form.last5_goals_away	away_form.last4_goals_away	away_form.last3_goals_away	away_form.last2_goals_away	away_form.last_goals_away	home_stats.avg_xg	home_stats.avg_xgc	home_stats.avg_goals	home_stats.avg_goals_conc	home_stats.avg_sot	home_stats.avg_sot_conc	home_stats.poisson_G	home_stats.poisson_GC	home_stats.avg_big_chances	home_stats.avg_big_chances_conc	home_stats.avg_shots	home_stats.avg_shots_conc	home_stats.avg_corners	home_stats.avg_corners_conc	home_stats.avg_fouls	home_stats.avg_fouls_conc	home_stats.avg_cards	home_stats.avg_cards_conc	away_stats.avg_xg	away_stats.avg_xgc	away_stats.avg_goals	away_stats.avg_goals_conc	away_stats.avg_sot	away_stats.avg_sot_conc	away_stats.poisson_G	away_stats.poisson_GC	away_stats.avg_big_chances	away_stats.avg_big_chances_conc	away_stats.avg_shots	away_stats.avg_shots_conc	away_stats.avg_corners	away_stats.avg_corners_conc	away_stats.avg_fouls	away_stats.avg_fouls_conc	away_stats.avg_cards	away_stats.avg_cards_conc	home_pos.position	away_pos.position
+PL	Premier League	tm_6115	Hull City	tm_5130	Tottenham Hotspur	Mon 14 Dec · 20:00	4.500	3.600	1.800	1.800	1.300	1.909	L	W	W	D	W	D	D	D	W	D	U2	2	O2	2	2	O2	2	O2	2	2	L	W	W	D	D	D	D	W	L	W	U2	2	2	2	2	U2	2	2	U2	2	1.10	1.46	1.36	1	3.64	5.5	74%	63%	1.785714286	3	10.57142857	15.14285714	4.214285714	6.142857143	9.714285714	10.35714286	1.5	2.642857143	1.32	1.07	1.14	0.928571429	4.36	3.357142857	68%	60%	2.214285714	1.785714286	14.78571429	11.57142857	6.857142857	3.714285714	14	12.71428571	1.857142857	2	9	10
+PL	Premier League	tm_9145	Arsenal	tm_1772	Bournemouth	Sun 13 Dec · 14:00	1.571	3.900	5.750	1.800	1.250	1.800	W	D	D	D	D	W	W	W	W	D	U2	O2	O2	2	2	O2	O2	2	U2	O2	W	W	W	D	L	D	L	W	W	W	O2	2	O2	U2	2	O2	O2	O2	O2	O2	1.67	0.95	1.50	0.785714286	4.79	3	78%	54%	2.857142857	1.571428571	13.64285714	11.64285714	5.071428571	4.071428571	13.85714286	11.92857143	2.357142857	2.571428571	1.83	1.21	1.43	1.214285714	5.29	3.214285714	76%	70%	3.5	1.714285714	14.92857143	10.78571429	5	3.857142857	11.92857143	14.14285714	2	2.428571429	1	8
+PL	Premier League	tm_3498	Crystal Palace	tm_4643	Manchester United	Sun 13 Dec · 19:00	3.100	3.800	2.150	1.444	1.167	1.533	L	L	L	L	D	L	W	L	L	L	O2	O2	O2	O2	O2	O2	O2	2	O2	O2	D	L	L	L	W	D	D	L	L	L	O2	O2	O2	O2	O2	2	2	2	O2	O2	1.32	2.07	1.29	2.5	3.79	6.5	72%	92%	3	3.5	10.42857143	18.35714286	3.214285714	7.357142857	8.785714286	12.07142857	1.285714286	2.571428571	1.73	1.99	1.29	2.142857143	5.57	5.5	72%	88%	2.642857143	3.714285714	18.92857143	12.85714286	5.714285714	4.785714286	12.21428571	11.35714286	2.142857143	2	20	19
+PL	Premier League	tm_3039	Manchester City	tm_8531	Chelsea	Sat 12 Dec · 17:30	1.667	4.200	4.750	1.500	1.143	1.444	L	D	D	W	D	W	W	L	D	W	O2	2	O2	2	2	O2	O2	U2	2	2	L	L	L	W	W	L	L	W	L	L	U2	O2	O2	O2	O2	O2	O2	2	U2	O2	1.89	1.29	1.93	1.214285714	5.14	3.785714286	85%	70%	3.214285714	2.5	14.85714286	10.5	5.785714286	4.428571429	12.92857143	13.07142857	1.642857143	2	1.46	1.50	1.93	1.714285714	5.93	5.071428571	85%	82%	2.571428571	3.214285714	14.71428571	12.28571429	5.642857143	4.285714286	10	12.71428571	2.071428571	3.642857143	2	7
+PL	Premier League	tm_9825	Ipswich Town	tm_7938	Newcastle United	Sat 12 Dec · 15:00	3.500	3.700	2.000	1.533	1.200	1.667	L	L	D	L	L	L	W	D	L	D	O2	2	O2	2	O2	2	O2	2	O2	O2	D	D	W	W	L	L	L	W	D	W	2	O2	U2	O2	U2	O2	O2	2	2	U2	1.17	1.97	1.29	2	3.57	5.571428571	72%	86%	2	4.076923077	10.92857143	16.28571429	3.357142857	5.214285714	9.714285714	13.5	1.571428571	2.857142857	1.25	1.60	1.29	1.428571429	3.43	4.928571429	72%	76%	2.142857143	2.214285714	12.28571429	15.85714286	5.285714286	4.357142857	12.64285714	11.64285714	2.571428571	2.714285714	17	12
+PL	Premier League	tm_0406	Liverpool	tm_0256	Leeds United	Sat 12 Dec · 15:00	1.950	3.600	3.750	1.615	1.200	1.667	W	W	D	W	L	L	W	L	W	W	O2	O2	2	O2	O2	O2	2	U2	O2	O2	W	W	W	L	W	L	D	L	W	L	U2	O2	O2	2	O2	O2	U2	2	O2	2	1.79	1.29	1.50	1.071428571	5.00	3.857142857	78%	66%	2.538461538	2.230769231	17.5	13.28571429	6.357142857	4.285714286	12.21428571	11.35714286	2.357142857	2.357142857	1.46	1.09	1.36	0.857142857	3.93	3.785714286	74%	58%	3	1.923076923	13	12.21428571	4.428571429	3.857142857	10.92857143	13.57142857	1.428571429	2.357142857	3	5
+PL	Premier League	tm_5290	Fulham	tm_1662	Brentford	Sat 12 Dec · 15:00	3.200	3.500	2.200	1.615	1.250	1.800	D	D	L	D	D	L	D	W	D	L	2	2	O2	2	O2	O2	2	U2	2	O2	L	W	W	D	D	D	D	D	L	W	2	O2	O2	2	2	O2	O2	2	2	O2	1.37	1.48	1.07	1.285714286	4.50	3.928571429	66%	72%	2.153846154	2.923076923	12.64285714	13.92857143	5.285714286	5	9.785714286	10.21428571	1.071428571	2.214285714	1.66	1.62	1.86	0.928571429	3.93	4.785714286	84%	60%	2.5	2.071428571	13.64285714	15.57142857	4.285714286	4.785714286	10.42857143	12.71428571	1.928571429	1.928571429	16	6
+PL	Premier League	tm_1552	Brighton & Hove Albion	tm_8091	Everton	Sun 13 Dec · 14:00	1.700	3.900	5.000	1.700	1.222	1.667	W	L	L	D	D	D	W	W	W	L	2	2	U2	U2	U2	2	O2	O2	2	U2	W	L	D	L	D	D	L	W	L	L	O2	O2	2	O2	O2	O2	2	U2	O2	O2	1.86	1.40	1.86	0.714285714	5.14	3.285714286	84%	51%	3.714285714	2.357142857	17.21428571	11.28571429	4.928571429	4.571428571	10.85714286	12.5	1.642857143	2.214285714	1.39	1.55	1.14	1.357142857	4.64	4.285714286	68%	74%	3.071428571	2.428571429	13.71428571	15.64285714	5.071428571	5.928571429	9.642857143	10.35714286	1.785714286	2.071428571	4	13
+PL	Premier League	tm_2954	Coventry City	tm_1002	Aston Villa	Sun 13 Dec · 16:30	3.750	3.600	1.950	1.533	1.200	1.615	L	W	L	W	L	W	L	W	W	W	O2	O2	O2	2	O2	O2	U2	O2	O2	2	D	D	D	W	D	D	W	W	D	D	O2	U2	O2	O2	O2	U2	O2	U2	O2	O2	1.10	1.64	1.14	1.928571429	4.07	4.857142857	68%	85%	2	2.923076923	11.57142857	17.07142857	3.714285714	5.071428571	10.57142857	11.5	0.928571429	1.642857143	1.48	1.60	1.50	1.642857143	4.21	4.642857143	78%	81%	2.357142857	3.071428571	13.92857143	14.71428571	4.928571429	4.571428571	12.5	12.57142857	2.285714286	3	14	11
+PL	Premier League	tm_2674	Sunderland	tm_0836	Nottingham Forest	Sun 13 Dec · 14:00	3.800	3.100	2.150	2.000	1.444	2.375	W	D	L	L	W	L	L	D	W	L	U2	U2	2	O2	U2	2	2	U2	U2	2	W	L	W	D	D	L	D	L	L	D	O2	2	O2	2	U2	O2	2	2	2	2	1.31	1.63	0.71	1.5	3.07	4.285714286	51%	78%	2.214285714	2.785714286	10.78571429	15.07142857	3.214285714	5.571428571	13.14285714	12.14285714	2	2.071428571	1.56	1.33	0.93	1.285714286	3.57	3.428571429	60%	72%	2.769230769	2.384615385	15.5	11.5	4.071428571	4.571428571	12.42857143	11.85714286	2	1.857142857	18	15
+CH	Championship	tm_9667	Lincoln City	tm_5188	Norwich City	Sun 13 Dec · 14:00	3.300	3.600	2.050	1.615	1.250	1.800	L	L	D	L	W	W	L	L	D	W	U2	O2	U2	O2	2	O2	O2	U2	U2	2	W	D	D	D	D	W	W	W	D	D	O2	2	2	2	O2	O2	O2	O2	2	O2	1.24	1.56	0.95	1.7	3.25	5.15	61%	82%	2	2.473684211	12.4	16.55	3.85	7.3	11.55	12.1	2.1	2.2	1.62	1.41	1.95	1.5	4.95	3.8	86%	78%	2.7	2.5	15.25	10.8	4.95	3.9	12.55	10	2	1.75	19	15
+CH	Championship	tm_5104	Wolverhampton	tm_4023	Millwall	Sat 12 Dec · 15:00	1.444	4.500	7.000	1.727	1.167	1.571	W	W	D	W	W	W	W	W	W	W	O2	O2	U2	O2	U2	U2	O2	O2	O2	O2	L	L	L	W	D	L	L	L	L	W	U2	O2	U2	O2	O2	O2	O2	O2	O2	O2	1.83	0.94	1.80	1	4.80	3.4	83%	63%	3	1.5	18.05	9.4	6.9	3.9	12.55	11.15	2.15	1.95	1.71	1.45	1.40	1.7	3.75	4.35	75%	82%	2.8	2.1	13.15	14.55	5.3	6.15	10.75	11	2.2	2.05	1	17
+CH	Championship	tm_3809	West Ham United	tm_8651	Bristol City	Sat 12 Dec · 15:00	1.480	4.200	7.000	1.800	1.222	1.727	D	L	W	D	L	L	L	D	W	L	2	U2	U2	2	2	O2	O2	2	U2	2	L	D	L	L	L	D	W	L	L	L	2	2	U2	O2	O2	U2	O2	2	U2	O2	1.93	1.18	2.00	1.4	6.10	3.55	86%	75%	3.684210526	1.789473684	18.1	10.5	7.35	3.95	10.6	10.95	1.3	2.25	1.27	1.56	0.95	1.75	4.00	3.7	61%	83%	2.1	2.35	12.45	13.25	5	6.15	10.4	10.4	1.7	1.5	14	20
+CH	Championship	tm_4513	Sheffield United	tm_6573	Burnley	Sat 12 Dec · 15:00	1.750	3.900	4.200	1.667	1.222	1.667	W	D	D	D	D	D	W	W	D	D	O2	2	2	2	O2	2	U2	O2	2	2	D	L	W	D	D	L	D	L	W	D	O2	2	U2	2	2	O2	2	O2	U2	2	1.27	1.22	1.50	1.2	4.55	3.7	78%	70%	1.789473684	1.789473684	11.75	13.05	4.2	5.75	11.7	12.5	2.35	2.35	1.33	1.90	1.35	1.85	4.40	5.1	74%	84%	1.7	3.25	13.65	15.5	4.75	5.1	9.55	10.05	2.3	2.1	9	22
+CH	Championship	tm_9756	Portsmouth	tm_7218	Birmingham City	Sat 12 Dec · 15:00	2.750	3.250	2.500	1.833	1.364	2.100	D	W	L	L	W	W	W	L	W	L	2	U2	U2	2	U2	O2	O2	O2	U2	2	L	W	L	L	D	L	W	L	W	L	U2	2	O2	O2	O2	U2	O2	U2	2	O2	1.09	1.25	1.15	1.1	3.25	3.55	68%	67%	1.35	1.85	12.65	11.1	5.45	4.65	11.75	11	2.4	1.7	1.81	1.48	1.80	1.2	5.20	4.25	83%	70%	3.25	2.45	14.3	13.35	5	4.65	11.35	11.2	2.25	1.95	12	5
+CH	Championship	tm_3169	Charlton Athletic	tm_0016	Swansea City	Sat 12 Dec · 15:00	3.100	3.400	2.250	1.727	1.286	1.909	L	W	L	W	L	L	L	W	W	W	O2	O2	U2	O2	2	O2	U2	O2	O2	O2	D	L	W	W	L	L	L	L	L	W	O2	O2	O2	O2	O2	O2	O2	O2	O2	O2	1.08	1.48	1.00	1.45	3.40	4.8	63%	77%	1.85	2.05	10.65	15.9	4.7	5.95	10.05	12.9	1.75	1.95	1.67	1.58	1.65	1.3	4.55	4.05	81%	73%	2.55	3	12.8	12.3	4.9	4.75	10.4	10.7	1.85	1.95	16	6
+CH	Championship	tm_2814	Cardiff City	tm_4893	Southampton	Sat 12 Dec · 15:00	2.900	3.900	2.150	1.333	1.100	1.364	L	L	L	W	D	W	D	W	L	W	O2	O2	O2	O2	2	U2	O2	O2	O2	O2	W	D	W	L	D	W	D	L	D	L	2	2	2	O2	2	O2	2	U2	2	O2	1.80	1.91	1.60	1.95	5.60	5.75	80%	86%	2.6	3.5	16.15	15.85	6.2	5.85	11.25	12.3	2.05	2.1	1.81	1.34	1.80	1.05	4.65	4.55	83%	65%	3.25	1.75	15.4	15.75	6	4.85	11.2	10.95	2.4	2.35	18	7
+CH	Championship	tm_6917	Blackburn Rovers	tm_3759	Derby County	Sat 12 Dec · 15:00	2.150	3.400	3.250	1.727	1.286	1.909	D	W	W	L	D	W	L	W	W	D	O2	U2	U2	O2	O2	2	O2	O2	U2	O2	L	L	D	D	W	D	L	L	L	D	2	O2	U2	2	O2	2	O2	2	O2	2	1.17	1.58	1.45	1.5	3.80	4	77%	78%	1.684210526	2.263157895	11.35	15.85	5.55	5.55	10.95	11.9	2.25	2.15	1.06	2.08	0.90	1.8	3.65	5.8	59%	83%	1.9	2.9	11.45	17.3	4.95	5.8	10	10.8	1.8	2.1	13	23
+CH	Championship	tm_7348	Stoke City	tm_8814	West Bromwich Albion	Sat 12 Dec · 12:30	2.800	3.000	2.700	1.909	1.444	2.300	W	W	L	W	L	D	W	W	W	W	U2	O2	U2	U2	2	U2	2	U2	O2	U2	D	W	W	W	D	D	W	D	W	W	O2	O2	U2	2	2	2	O2	O2	O2	2	1.10	1.38	1.40	1.1	3.90	4.35	75%	67%	1.894736842	2.105263158	12.1	14.25	4.55	5.45	11.75	12.8	1.75	2.6	1.87	1.27	1.60	0.95	4.40	3.5	80%	61%	3	1.95	13.55	11.5	5.9	5.4	12.2	11.95	1.7	2.2	4	3
+CH	Championship	tm_2949	Queens Park Rangers	tm_0196	Watford	Sat 12 Dec · 12:30	1.480	4.200	7.000	1.727	1.200	1.667	W	D	D	L	L	W	D	W	D	L	U2	2	2	U2	U2	O2	2	O2	2	U2	L	L	D	L	D	L	L	L	D	D	O2	U2	U2	O2	O2	U2	O2	O2	U2	O2	1.63	1.07	1.35	1.1	4.65	3.6	74%	67%	2.25	1.9	15.3	11.3	6.15	3.9	9.85	10.5	1.35	2.25	1.04	1.89	0.85	1.65	3.70	4.85	57%	81%	1.789473684	3.157894737	12.2	15.65	3.9	5.7	11.3	11.55	2.55	2.8	10	21
+CH	Championship	tm_2504	Preston North End	tm_6387	Middlesbrough	Sat 12 Dec · 12:30	6.500	4.333	1.480	1.800	1.200	1.615	D	W	D	D	L	D	L	W	D	L	2	O2	2	2	U2	2	O2	U2	2	U2	W	W	L	D	W	W	L	D	L	W	2	O2	2	2	2	O2	2	U2	2	2	1.29	1.71	1.00	1.7	2.55	5.1	63%	82%	1.75	2.55	11.35	18.35	4.75	6.85	10	11.05	2.1	2.1	1.95	0.95	1.85	1.15	5.90	3.3	84%	68%	3.1	1.55	18.3	10.85	5.7	4.4	10.2	10.65	1.6	1.65	24	2
+L1	League One	tm_5749	Stevenage	tm_1332	Stockport County	Sat 12 Dec · 12:30	4.500	3.750	1.700	1.700	1.200	1.700	D	W	D	D	L	W	W	L	D	D	O2	U2	U2	U2	U2	U2	O2	U2	U2	U2	W	W	W	L	W	W	D	L	W	W	O2	O2	O2	O2	2	2	2	U2	O2	2	1.06	1.22	1.13	0.875	3.50	3.375	68%	58%	1.666666667	2	11.3125	12.5	3.9375	6.25	12.8125	13.4375	1.1875	2.25	1.96	1.04	1.94	0.944444444	5.00	3.611111111	86%	61%	2.666666667	1.888888889	16.27777778	8.722222222	7.277777778	3.611111111	9	9.666666667	1.611111111	1.388888889	13	1
+L1	League One	tm_0872	Doncaster Rovers	tm_4558	Oxford United	Tue 15 Dec · 19:45							L	L	D	L	W	L	W	L	W	L	O2	O2	O2	O2	O2	O2	U2	2	2	O2	W	W	D	W	D	W	D	D	D	D	2	O2	O2	O2	2	O2	2	2	O2	2	1.20	1.53	1.25	1.75	3.38	4.9375	71%	83%	1.875	2.4375	13.1875	15.0625	4.875	6.3125	11.3125	11.625	1.625	2.1875	1.61	1.57	1.82	1.058823529	5.18	3.882352941	84%	65%	2.411764706	2.294117647	14.70588235	14.88235294	5.352941176	6	12.76470588	14.52941176	1.764705882	2.823529412	20	3
+L1	League One	tm_0469	Milton Keynes Dons	tm_5960	Cambridge United	Sat 12 Dec · 15:00	1.950	3.500	3.700	1.700	1.250	1.850	W	W	D	D	D	W	W	W	W	D	O2	O2	2	U2	2	O2	O2	O2	O2	U2	D	L	L	W	W	D	W	D	L	W	2	O2	O2	O2	O2	2	O2	2	O2	O2	1.69	1.25	1.76	1.411764706	4.24	4.235294118	83%	76%	2.941176471	1.882352941	14.88235294	13.29411765	5.294117647	5.529411765	10.35294118	12.11764706	1.235294118	1.882352941	1.30	1.45	1.53	1.470588235	4.53	3.882352941	78%	77%	2.117647059	2.529411765	13.41176471	12.76470588	7.352941176	5.058823529	10.17647059	10.88235294	1.647058824	1.764705882	12	8
+L1	League One	tm_7058	Huddersfield Town	tm_5768	Leyton Orient	Sat 12 Dec · 15:00	1.500	4.100	6.000	1.700	1.182	1.615	W	D	L	W	W	W	W	D	L	W	O2	2	U2	O2	U2	O2	O2	2	U2	U2	L	W	W	W	W	D	D	L	L	W	O2	O2	O2	O2	O2	2	U2	U2	O2	O2	2.06	0.95	1.88	0.882352941	6.00	2.705882353	85%	59%	4.529411765	1.235294118	15.35294118	10.17647059	6.117647059	3.294117647	11.82352941	12	1.470588235	1.941176471	1.30	1.60	1.69	1.0625	4.13	4.5	82%	65%	2.333333333	2.133333333	11.875	14.625	3.625	7	10.8125	13.8125	1.6875	2.5	2	9
+L1	League One	tm_0830	Burton Albion	tm_8941	Reading	Sat 12 Dec · 12:30	5.250	4.000	1.571	1.700	1.182	1.650	L	L	L	W	D	L	D	W	L	D	2	O2	O2	O2	2	O2	U2	O2	O2	2	L	L	L	W	L	L	D	L	L	W	2	O2	U2	O2	O2	U2	U2	2	O2	O2	0.94	1.55	1.39	1.666666667	3.44	4.277777778	75%	81%	1.388888889	2.777777778	11.27777778	14	3.944444444	5.333333333	12.05555556	14.33333333	1.5	1.777777778	1.91	1.09	1.72	1.222222222	5.33	4.111111111	82%	71%	3.444444444	1.611111111	15.44444444	11.83333333	6	4.333333333	11.27777778	12.33333333	1.444444444	1.777777778	15	10
+L1	League One	tm_6527	Notts County	tm_2124	Plymouth Argyle	Sat 12 Dec · 15:00	2.450	3.250	2.750	1.615	1.250	1.800	D	W	L	D	D	L	W	D	L	D	2	2	U2	U2	2	O2	2	2	U2	2	D	L	L	D	D	W	L	W	L	D	U2	O2	2	2	O2	2	O2	O2	O2	2	1.03	1.18	0.93	1.066666667	3.27	3.266666667	61%	66%	1.642857143	1.857142857	11.33333333	11.86666667	4.4	5.2	14.2	14	2.266666667	2.4	1.40	1.38	1.33	1.5	4.33	4.166666667	74%	78%	2.444444444	2.277777778	13.38888889	13.5	4.722222222	6.388888889	12.05555556	12.72222222	1.944444444	1.944444444	19	11
+L1	League One	tm_5840	Barnsley	tm_0469	Milton Keynes Dons	Tue 15 Dec · 19:45							L	L	L	L	D	D	L	D	L	D	O2	O2	O2	2	O2	2	O2	2	O2	O2	W	W	D	D	D	D	L	W	D	D	O2	O2	2	U2	2	U2	2	U2	2	2	1.33	1.63	0.94	1.941176471	4.65	4.764705882	61%	86%	1.941176471	3.529411765	16.76470588	14.17647059	7.058823529	6	12.41176471	11.88235294	2.294117647	2.294117647	1.69	1.25	1.76	1.411764706	4.24	4.235294118	83%	76%	2.941176471	1.882352941	14.88235294	13.29411765	5.294117647	5.529411765	10.35294118	12.11764706	1.235294118	1.882352941	24	12
+L1	League One	tm_1882	Mansfield Town	tm_9495	Wycombe Wanderers	Sat 12 Dec · 15:00	2.375	3.500	2.700	1.571	1.182	1.650	L	D	D	L	L	W	D	L	D	L	2	U2	2	U2	2	O2	2	2	2	2	W	L	D	D	D	D	D	L	D	D	2	O2	2	O2	O2	O2	2	O2	2	O2	1.51	1.35	1.31	1.375	4.06	3.875	73%	75%	2.1875	2.1875	13.1875	12.6875	5	4.4375	10.75	13.875	1.6875	2.0625	1.35	1.56	1.71	1.882352941	4.47	4.764705882	82%	85%	2.125	2.375	12.58823529	14.47058824	5.352941176	6.117647059	10.29411765	13.76470588	1.117647059	2.176470588	16	14
+L1	League One	tm_9715	Bradford City	tm_371423	AFC Wimbledon	Sat 12 Dec · 15:00	1.400	4.333	7.500	1.950	1.222	1.727	L	D	W	D	D	W	L	D	W	D	O2	O2	O2	O2	2	2	O2	O2	O2	2	L	W	L	W	D	L	L	L	L	D	O2	U2	O2	2	2	O2	O2	O2	O2	2	1.27	1.02	1.06	0.764705882	3.47	2.705882353	65%	53%	2.4375	1.5	11.70588235	12.05882353	7.235294118	5.176470588	12.82352941	14.52941176	1.705882353	2.411764706	0.96	1.63	0.82	1.529411765	2.94	5.117647059	56%	78%	2.1875	2.5	10.70588235	15.05882353	5.470588235	5.470588235	10.17647059	11.94117647	1.764705882	1.764705882	6	17
+L1	League One	tm_9905	Luton Town	tm_7598	Wigan Athletic	Sat 12 Dec · 15:00	1.480	4.333	6.000	1.700	1.167	1.571	W	D	W	D	W	L	W	W	W	D	2	2	O2	O2	2	U2	O2	O2	O2	O2	D	W	W	D	D	L	L	L	W	D	U2	O2	O2	2	2	O2	O2	O2	O2	2	1.76	1.04	1.94	1.411764706	5.18	4.058823529	86%	76%	2.882352941	1.352941176	15.29411765	12.05882353	5.647058824	4.647058824	12.29411765	13.17647059	1.823529412	2	1.34	1.78	0.94	1.444444444	3.22	4.333333333	61%	76%	1.944444444	2.833333333	11.94444444	14.16666667	4.833333333	5.444444444	11.22222222	12.88888889	2.166666667	2.666666667	4	18
+L1	League One	tm_0976	Peterborough United	tm_6527	Notts County	Tue 15 Dec · 19:45							L	W	L	L	D	L	D	L	L	D	2	2	O2	O2	2	2	O2	2	O2	2	D	W	L	D	D	D	L	L	W	D	2	2	U2	U2	2	2	2	2	2	U2	1.46	1.51	0.94	1.647058824	3.47	4.705882353	61%	81%	1.941176471	2.176470588	13.82352941	13.17647059	5.411764706	4.294117647	12.11764706	12.23529412	1.823529412	1.647058824	1.03	1.18	0.93	1.066666667	3.27	3.266666667	61%	66%	1.642857143	1.857142857	11.33333333	11.86666667	4.4	5.2	14.2	14	2.266666667	2.4	22	19
+L1	League One	tm_4558	Oxford United	tm_3489	Blackpool	Sat 12 Dec · 15:00	1.533	4.000	5.500	1.667	1.167	1.571	W	W	D	W	D	D	W	W	W	W	2	O2	O2	O2	2	U2	U2	2	O2	O2	L	L	D	D	L	L	L	D	L	D	U2	O2	2	U2	2	U2	2	2	U2	U2	1.61	1.57	1.82	1.058823529	5.18	3.882352941	84%	65%	2.411764706	2.294117647	14.70588235	14.88235294	5.352941176	6	12.76470588	14.52941176	1.764705882	2.823529412	1.26	1.96	1.12	1.588235294	4.24	5.823529412	67%	80%	1.8	4.2	12.94117647	17.88235294	5.352941176	7.058823529	11.58823529	11	1.705882353	1.823529412	3	21
+L1	League One	tm_0872	Doncaster Rovers	tm_1994	Bromley	Sat 12 Dec · 15:00	1.550	4.000	5.500	1.700	1.182	1.615	L	L	D	L	W	L	W	L	W	L	O2	O2	O2	O2	O2	O2	U2	2	2	O2	L	W	D	L	D	L	L	L	W	D	O2	U2	2	O2	O2	U2	O2	O2	U2	O2	1.20	1.53	1.25	1.75	3.38	4.9375	71%	83%	1.875	2.4375	13.1875	15.0625	4.875	6.3125	11.3125	11.625	1.625	2.1875	0.92	1.94	1.00	2.294117647	3.18	6.823529412	63%	90%	1.647058824	3.705882353	9.588235294	17.88235294	3.352941176	7	13.76470588	12.17647059	1.588235294	2.176470588	20	23
+L1	League One	tm_0976	Peterborough United	tm_5840	Barnsley	Sat 12 Dec · 15:00	1.950	3.750	3.400	1.444	1.125	1.475	L	W	L	L	D	L	D	L	L	D	2	2	O2	O2	2	2	O2	2	O2	2	L	L	L	L	D	L	L	L	L	L	O2	O2	O2	2	O2	O2	O2	O2	O2	2	1.46	1.51	0.94	1.647058824	3.47	4.705882353	61%	81%	1.941176471	2.176470588	13.82352941	13.17647059	5.411764706	4.294117647	12.11764706	12.23529412	1.823529412	1.647058824	1.33	1.63	0.94	1.941176471	4.65	4.764705882	61%	86%	1.941176471	3.529411765	16.76470588	14.17647059	7.058823529	6	12.41176471	11.88235294	2.294117647	2.294117647	22	24
+L2	League Two	tm_8701	Chesterfield	tm_8321	Grimsby Town	Sat 12 Dec · 12:30	1.900	3.700	3.700	1.571	1.200	1.667	L	W	W	W	W	W	D	W	W	W	O2	2	O2	2	U2	O2	2	O2	O2	U2	W	W	D	W	W	L	D	W	W	W	O2	O2	U2	O2	O2	U2	O2	O2	O2	O2	2.22	1.17	1.83	1.222222222	5.28	3.222222222	84%	71%	2.294117647	1.588235294	16.16666667	9.611111111	5.444444444	2.833333333	10.27777778	11.55555556	2	2.111111111	2.27	1.42	1.83	1.222222222	5.50	3.666666667	84%	71%	3.823529412	2.058823529	17.33333333	10.22222222	6.611111111	5.388888889	11.33333333	11.77777778	1.888888889	2.277777778	3	4
+L2	League Two	tm_5720	Rotherham United	tm_6267	Walsall	Sat 12 Dec · 15:00	2.550	3.400	2.550	1.571	1.200	1.700	D	L	D	W	L	D	L	D	D	W	O2	O2	U2	O2	O2	2	O2	O2	O2	O2	W	D	W	D	L	D	D	W	D	D	O2	U2	O2	O2	2	2	2	O2	U2	O2	1.59	1.60	1.35	1.647058824	3.94	4.117647059	74%	81%	2.266666667	2.4	11.17647059	12.41176471	3.529411765	5.176470588	12.17647059	11.70588235	2.176470588	1.882352941	2.13	1.89	1.53	0.941176471	4.76	4.470588235	78%	61%	1.941176471	1.823529412	15.05882353	15.23529412	6.705882353	5.294117647	11.17647059	13.70588235	1.588235294	2.117647059	24	6
+L2	League Two	tm_2784	Tranmere Rovers	tm_5570	York City	Sat 12 Dec · 12:30	2.625	3.400	2.550	1.615	1.222	1.750	W	L	W	W	W	D	L	W	W	W	O2	U2	O2	O2	O2	2	O2	O2	O2	O2	L	W	D	L	W	D	L	L	W	L	O2	U2	U2	O2	O2	2	O2	O2	U2	O2	1.50	1.87	1.44	1.166666667	4.44	4	76%	69%	1.666666667	1.777777778	12.5	13.5	4.722222222	6.111111111	11.61111111	10.66666667	1.833333333	2	1.90	1.57	1.67	1.333333333	4.33	4	81%	74%	2.333333333	1.888888889	14.94444444	13	5.888888889	4.5	10.38888889	10.88888889	1.388888889	2.055555556	5	7
+L2	League Two	tm_4203	Oldham Athletic	tm_1992	Gillingham	Sat 12 Dec · 15:00	2.000	3.500	3.600	1.667	1.250	1.850	W	L	D	L	D	D	W	L	D	D	U2	O2	2	O2	U2	U2	O2	U2	2	U2	W	L	D	W	W	W	L	W	L	W	O2	2	O2	O2	U2	O2	O2	O2	2	O2	1.61	1.66	0.94	1.5	3.17	3.555555556	61%	78%	2.5625	1.8125	13.11111111	12.27777778	4.611111111	5.166666667	11.88888889	12.83333333	1.666666667	2.111111111	1.47	1.77	1.44	1.388888889	3.78	4.611111111	76%	75%	1.764705882	2.176470588	10.83333333	13.94444444	4.111111111	5.555555556	11.22222222	12.94444444	2.055555556	2.5	23	8
+L2	League Two	tm_7608	Cheltenham Town	tm_7428	Crewe Alexandra	Sat 12 Dec · 15:00	2.625	3.400	2.500	1.571	1.222	1.750	L	L	L	W	L	L	W	W	L	L	O2	U2	O2	O2	O2	2	O2	U2	O2	O2	D	D	D	L	W	W	L	L	D	W	2	O2	O2	O2	2	U2	2	O2	O2	2	1.16	1.95	1.50	1.777777778	3.22	5.166666667	78%	83%	1.722222222	1.944444444	8.777777778	15.5	4.166666667	5.444444444	10.16666667	10.94444444	2	2.166666667	1.37	1.79	1.44	1.388888889	3.44	4.277777778	76%	75%	1.705882353	1.882352941	11.27777778	15	4.388888889	4.777777778	12.44444444	13.5	1.555555556	1.833333333	13	9
+L2	League Two	tm_9606	Shrewsbury Town	tm_4153	Port Vale	Sat 12 Dec · 15:00	3.200	3.100	2.300	1.800	1.364	2.150	L	W	L	L	L	L	W	L	W	L	O2	O2	O2	O2	O2	U2	U2	O2	O2	O2	W	L	D	W	W	L	D	L	L	W	O2	O2	2	O2	O2	2	2	2	O2	O2	1.76	1.32	1.22	1.888888889	4.22	3.888888889	71%	85%	2.055555556	1.666666667	13.61111111	10.5	5.388888889	4.388888889	11.38888889	12.83333333	1.777777778	2.333333333	1.68	1.20	1.29	1.235294118	4.06	3.176470588	73%	71%	2	1.4375	12	10.35294118	4.764705882	4.411764706	12	13	1.705882353	2.058823529	17	10
+L2	League Two	tm_6047	Colchester United	tm_4153	Port Vale	Tue 15 Dec · 19:45							L	W	L	W	L	D	D	L	W	W	O2	2	O2	O2	O2	2	U2	O2	2	O2	W	L	D	W	W	L	D	L	L	W	O2	O2	2	O2	O2	2	2	2	O2	O2	1.36	1.90	1.06	1.411764706	3.88	4.764705882	65%	76%	1.647058824	2.058823529	11.52941176	14.58823529	3.882352941	5.764705882	12.52941176	12.94117647	1.588235294	1.823529412	1.68	1.20	1.29	1.235294118	4.06	3.176470588	73%	71%	2	1.4375	12	10.35294118	4.764705882	4.411764706	12	13	1.705882353	2.058823529	21	10
+L2	League Two	tm_41151	Crawley Town	tm_7768	Newport County	Sat 12 Dec · 15:00	3.500	3.500	2.000	1.667	1.222	1.800	W	D	D	L	W	L	D	W	D	L	O2	U2	U2	O2	2	O2	2	O2	U2	O2	W	D	W	L	D	D	D	L	D	L	O2	O2	2	O2	O2	U2	O2	U2	O2	O2	1.44	2.34	1.00	1.470588235	3.71	5	63%	77%	1.411764706	3.058823529	11.88235294	17.05882353	3.882352941	6.470588235	11.47058824	12.64705882	2.117647059	2.647058824	1.44	1.47	1.56	1.333333333	3.67	3.722222222	79%	74%	1.823529412	1.647058824	12.33333333	12.72222222	4.277777778	4.055555556	13.38888889	13.55555556	2.166666667	2.722222222	22	14
+L2	League Two	tm_6637	Bristol Rovers	tm_3664	Accrington Stanley	Sat 12 Dec · 15:00	1.900	3.500	3.800	1.727	1.250	1.850	L	L	W	L	D	L	L	D	L	L	O2	2	O2	O2	U2	O2	O2	U2	2	O2	D	L	D	D	L	D	D	W	L	D	2	O2	2	2	2	U2	2	O2	O2	2	1.79	1.29	1.17	1.555555556	4.50	3.555555556	69%	79%	1.352941176	2.058823529	14.83333333	10.72222222	5.5	3.611111111	11.05555556	12.38888889	2	2.111111111	1.81	1.31	1.50	1.388888889	4.61	4.055555556	78%	75%	2.529411765	2.117647059	14.66666667	12.05555556	4.888888889	4.888888889	12.61111111	12.22222222	2.333333333	2.333333333	18	15
+L2	League Two	tm_6189	Exeter City	tm_5782	Rochdale	Sat 12 Dec · 15:00	1.909	3.500	3.800	1.800	1.286	1.900	L	W	D	D	L	W	W	W	W	D	O2	U2	2	U2	U2	U2	2	O2	U2	U2	L	L	L	W	W	D	L	L	L	W	O2	U2	O2	O2	O2	2	O2	O2	O2	O2	1.19	1.24	0.72	0.611111111	3.39	3.055555556	51%	46%	1.944444444	1.611111111	11.38888889	12.88888889	4.722222222	4.666666667	12.61111111	11.55555556	1.833333333	1.833333333	1.41	2.11	1.28	1.777777778	3.22	5.333333333	72%	83%	1.555555556	2.777777778	9.5	16.83333333	4.388888889	6.277777778	9.944444444	11.5	1.333333333	2.333333333	11	16
+L2	League Two	tm_3319	Barnet	tm_3279	Northampton Town	Sat 12 Dec · 15:00	1.600	3.800	5.500	1.833	1.250	1.800	D	W	D	L	W	L	D	W	W	W	2	O2	U2	O2	O2	O2	2	O2	O2	O2	D	W	D	L	L	W	D	D	D	L	2	O2	2	O2	U2	2	2	2	2	O2	2.23	1.75	2.00	1.235294118	4.65	3.647058824	86%	71%	3.176470588	1.823529412	15.94117647	11.41176471	7.058823529	4.058823529	12.70588235	13.76470588	1.941176471	2.588235294	1.33	1.56	0.78	1	4.00	3.222222222	54%	63%	0.875	2.1875	11.16666667	10.66666667	5.555555556	4.777777778	11.55555556	11.77777778	1.333333333	1.777777778	1	19
+L2	League Two	tm_735662	Fleetwood Town	tm_5450	Swindon Town	Sat 12 Dec · 15:00	1.700	3.600	4.750	1.727	1.250	1.800	W	W	L	D	W	D	W	W	W	D	O2	U2	O2	2	U2	2	2	O2	U2	2	W	L	L	L	L	L	W	D	L	L	O2	O2	2	2	U2	U2	O2	U2	2	U2	1.65	1.44	1.22	1.166666667	4.00	2.777777778	71%	69%	1.888888889	1.833333333	15.05555556	10.55555556	6	4.444444444	12.05555556	12.88888889	1.888888889	2.333333333	1.36	2.10	0.89	1.444444444	3.17	5.888888889	59%	76%	1.588235294	2.411764706	10.38888889	15.22222222	4.5	7	7.555555556	9.777777778	1	1.555555556	12	20
+L2	League Two	tm_807442	Salford City	tm_6047	Colchester United	Sat 12 Dec · 15:00	1.615	4.100	4.750	1.571	1.167	1.571	W	D	D	L	L	W	W	W	D	L	O2	2	2	O2	O2	U2	O2	O2	2	O2	L	W	L	W	L	L	D	L	L	L	O2	2	O2	O2	O2	U2	2	2	O2	O2	1.57	1.52	1.61	1.166666667	4.17	3.944444444	80%	69%	1.647058824	1.529411765	14.05555556	13.44444444	5.666666667	5.666666667	12.88888889	12.27777778	1.777777778	2.111111111	1.36	1.90	1.06	1.411764706	3.88	4.764705882	65%	76%	1.647058824	2.058823529	11.52941176	14.58823529	3.882352941	5.764705882	12.52941176	12.94117647	1.588235294	1.823529412	2	21
+`;
+</script>
+<!-- ===================== END OF DATA ===================== -->
+
+<script>
+function num(v){if(v==null)return null;var s=(""+v).trim();if(s==="")return null;if(s.slice(-1)==="%")s=s.slice(0,-1);var n=Number(s);return isNaN(n)?null:n;}
+function parseTSV(t){
+  var lines=(""+t).replace(/^\uFEFF/,"").split(/\r?\n/).filter(function(l){return l.trim()!=="";});
+  if(lines.length<2)return [];
+  var H=lines[0].split("\t").map(function(x){return x.trim();}),out=[];
+  for(var i=1;i<lines.length;i++){var c=lines[i].split("\t"),o={};for(var j=0;j<H.length;j++){o[H[j]]=(c[j]!==undefined?(""+c[j]).trim():"");}out.push(o);}
+  return out;
+}
+function farr(r,base,suf){var ks=["last5","last4","last3","last2","last"],form=[],goals=[];
+  for(var i=0;i<ks.length;i++){form.push(r[base+"."+ks[i]+"_result"+suf]||"");goals.push(r[base+"."+ks[i]+"_goals"+suf]||"");}
+  return {form:form,goals:goals};}
+/* reads every *_stats.* field for one side */
+function sideStats(r,p){
+  var s=p+"_stats.";
+  return {
+    avgG:num(r[s+"avg_goals"]),        avgGC:num(r[s+"avg_goals_conc"]),
+    xg:num(r[s+"avg_xg"]),             xgc:num(r[s+"avg_xgc"]),
+    sot:num(r[s+"avg_sot"]),           sotc:num(r[s+"avg_sot_conc"]),
+    shots:num(r[s+"avg_shots"]),       shotsC:num(r[s+"avg_shots_conc"]),
+    bc:num(r[s+"avg_big_chances"]),    bcC:num(r[s+"avg_big_chances_conc"]),
+    corners:num(r[s+"avg_corners"]),   cornersC:num(r[s+"avg_corners_conc"]),
+    fouls:num(r[s+"avg_fouls"]),       foulsC:num(r[s+"avg_fouls_conc"]),
+    cards:num(r[s+"avg_cards"]),       cardsC:num(r[s+"avg_cards_conc"])
+  };
+}
+function reshape(r){
+  var ho=farr(r,"home_form",""),hh=farr(r,"home_form","_home"),ao=farr(r,"away_form",""),aa=farr(r,"away_form","_away");
+  var home=sideStats(r,"home"),away=sideStats(r,"away");
+  home.name=r["home_name"];home.pos=num(r["home_pos.position"]);home.form=ho.form;home.goals=ho.goals;home.venueForm=hh.form;home.venueGoals=hh.goals;
+  away.name=r["away_name"];away.pos=num(r["away_pos.position"]);away.form=ao.form;away.goals=ao.goals;away.venueForm=aa.form;away.venueGoals=aa.goals;
+  return {leagueCode:r["code"],league:r["name"],date:r["kickoff_BST"],status:"Upcoming",home:home,away:away,
+    bet365:{homeWin:num(r["odds_home"]),draw:num(r["odds_draw"]),awayWin:num(r["odds_away"]),
+            btts:num(r["odds_btts_yes"]),over15:num(r["odds_over15"]),over25:num(r["odds_over25"])}};
+}
+var LEAGUE_NAMES={PL:"Premier League",CH:"Championship",L1:"League One",L2:"League Two"},LEAGUE_ORDER=["PL","CH","L1","L2"];
+var fixtures=[];try{fixtures=parseTSV(RAWDATA).map(reshape);}catch(e){console.error(e);}
+
+var PTS={W:3,D:1,L:0};
+function points(a){a=a||[];var s=0;for(var i=0;i<a.length;i++)s+=(PTS[a[i]]||0);return s;}
+function poisson1(m){return (m==null||isNaN(m))?null:1-Math.exp(-m);}
+function dp2(n){return (n==null||isNaN(n))?"\u2013":Number(n).toFixed(2);}
+function pctv(n){return (n==null||isNaN(n))?"\u2013":(n*100).toFixed(1)+"%";}
+function ord(n){if(typeof n!=="number"||isNaN(n))return "\u2013";var s=["th","st","nd","rd"],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0]);}
+function diaColour(g){return g==="O2"?"var(--gGreen)":g==="2"?"var(--gAmber)":g==="U2"?"var(--gRed)":"#2b3646";}
+function bcell(r,g){var rr=r||"\u2013";return '<div class="bcell"><span class="badge b-'+String(rr).toLowerCase()+'">'+rr+'</span><span class="dia" style="background:'+diaColour(g)+'"></span></div>';}
+/* data is oldest->newest. Home: latest on the RIGHT. Away (right=true): mirrored, latest on the LEFT. */
+function formRow(a,g,right){a=(a||[]).slice();g=(g||[]).slice();if(right){a.reverse();g.reverse();}
+  var h='';for(var i=0;i<a.length;i++)h+=bcell(a[i],g[i]);return '<div class="badges '+(right?"right":"")+'">'+h+'</div>';}
+function diffTxt(h,a){var d=h-a;return (d>0?"+":"")+d+" diff.";}
+
+/* atk = the team's own figure, def = what the opposition gets against them */
+var METRICS=[
+  {label:"AVG.G",   atk:"avgG",    def:"avgGC",    fmt:"2"},
+  {label:"XG",      atk:"xg",      def:"xgc",      fmt:"2"},
+  {label:"P(&ge;1)",atk:"pG",      def:"pGC",      fmt:"pct"},
+  {label:"SOT",     atk:"sot",     def:"sotc",     fmt:"2"},
+  {label:"SHOTS",   atk:"shots",   def:"shotsC",   fmt:"2"},
+  {label:"BC",      atk:"bc",      def:"bcC",      fmt:"2"},
+  {label:"CORNERS", atk:"corners", def:"cornersC", fmt:"2"},
+  {label:"FOULS",   atk:"fouls",   def:"foulsC",   fmt:"2"},
+  {label:"CARDS",   atk:"cards",   def:"cardsC",   fmt:"2"}
+];
+var RANGES=[
+  {label:"GOALS",atk:"avgG",def:"avgGC"},{label:"SOT",atk:"sot",def:"sotc"},
+  {label:"SHOTS",atk:"shots",def:"shotsC"},{label:"CORNERS",atk:"corners",def:"cornersC"},
+  {label:"FOULS",atk:"fouls",def:"foulsC"},{label:"CARDS",atk:"cards",def:"cardsC"}
+];
+var STAT_MODE="attacking",IDX={};
+/* per-league pools: every home + away value of a key, within that league */
+function buildIndex(){
+  fixtures.forEach(function(f){[f.home,f.away].forEach(function(s){s.pG=poisson1(s.avgG);s.pGC=poisson1(s.avgGC);});});
+  IDX={};
+  METRICS.forEach(function(M){[M.atk,M.def].forEach(function(key){
+    fixtures.forEach(function(f){var lc=f.leagueCode;IDX[lc]=IDX[lc]||{};IDX[lc][key]=IDX[lc][key]||{sorted:[],max:1};
+      [f.home[key],f.away[key]].forEach(function(v){if(v!=null&&!isNaN(v))IDX[lc][key].sorted.push(v);});});
+  });});
+  for(var lc in IDX)for(var k in IDX[lc]){var a=IDX[lc][k].sorted;a.sort(function(x,y){return x-y;});IDX[lc][k].max=a.length?a[a.length-1]:1;}
+}
+function quantile(s,q){if(!s.length)return 0;var p=(s.length-1)*q,b=Math.floor(p),r=p-b;return (s[b+1]!==undefined)?s[b]+r*(s[b+1]-s[b]):s[b];}
+function colourFor(lc,v,key,higherBetter){
+  var e=(IDX[lc]||{})[key],s=e?e.sorted:[];
+  if(v==null||isNaN(v)||!s.length)return "darkred";
+  if(higherBetter){if(v>=quantile(s,0.90))return "green";if(v>=quantile(s,0.66))return "orange";if(v>=quantile(s,0.15))return "red";return "darkred";}
+  else{if(v<=quantile(s,0.10))return "green";if(v<=quantile(s,0.34))return "orange";if(v<=quantile(s,0.85))return "red";return "darkred";}
+}
+function sideType(mode,side){
+  if(mode==="defending")return "def";
+  if(mode==="homefor")return side==="home"?"atk":"def";
+  if(mode==="awayfor")return side==="home"?"def":"atk";
+  return "atk";
+}
+function fmtVal(v,fmt){if(v==null||isNaN(v))return "\u2013";return fmt==="pct"?pctv(v):dp2(v);}
+function statBar(side,w,col){return '<div class="track"><div class="fill fill'+side+' c-'+col+'" style="width:'+Math.max(0,Math.min(100,w))+'%"></div></div>';}
+function statsBlock(g){
+  var lc=g.leagueCode,out="";
+  METRICS.forEach(function(M){
+    var ht=sideType(STAT_MODE,"home"),at=sideType(STAT_MODE,"away"),hk=M[ht],ak=M[at],hv=g.home[hk],av=g.away[ak];
+    var hMax=((IDX[lc]||{})[hk]||{}).max||1,aMax=((IDX[lc]||{})[ak]||{}).max||1;
+    out+='<div class="stat"><div class="hv">'+fmtVal(hv,M.fmt)+'</div>'
+      +statBar("H",(Number(hv)||0)/hMax*100,colourFor(lc,hv,hk,ht==="atk"))
+      +'<div class="lab">'+M.label+'</div>'
+      +statBar("A",(Number(av)||0)/aMax*100,colourFor(lc,av,ak,at==="atk"))
+      +'<div class="av">'+fmtVal(av,M.fmt)+'</div></div>';
+  });
+  return out;
+}
+function rangeTxt(a,b){if(a==null||b==null||isNaN(a)||isNaN(b))return "\u2013";return Math.floor(Math.min(a,b))+" \u2013 "+Math.ceil(Math.max(a,b));}
+function rangeBlock(g){
+  var out='<div class="rngwrap">';
+  RANGES.forEach(function(R){
+    out+='<div class="rng"><div class="l">'+rangeTxt(g.home[R.atk],g.away[R.def])+'</div><div class="c">'+R.label+'</div><div class="r">'+rangeTxt(g.away[R.atk],g.home[R.def])+'</div></div>';
+  });
+  return out+'</div>';
+}
+var MONTHS={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,sept:8,oct:9,nov:10,dec:11};
+function kickoffValue(f){var iso=Date.parse(f.date);if(!isNaN(iso))return iso;var m=(f.date||"").match(/(\d{1,2})\s+([A-Za-z]+).*?(\d{1,2}):(\d{2})/);if(!m)return 0;var k=m[2].toLowerCase(),mon=MONTHS[k.slice(0,4)];if(mon==null)mon=MONTHS[k.slice(0,3)]||0;return new Date(2026,mon,+m[1],+m[3],+m[4]).getTime();}
+function overallFormDiff(f){return points(f.home.form)-points(f.away.form);}
+function venueFormDiff(f){return points(f.home.venueForm)-points(f.away.venueForm);}
+function sortKey(f,m){switch(m){case 'kickoff':return kickoffValue(f);case 'overallFormDiff':return overallFormDiff(f);case 'venueFormDiff':return venueFormDiff(f);case 'homeAvgG':return f.home.avgG==null?-1:f.home.avgG;case 'awayAvgG':return f.away.avgG==null?-1:f.away.avgG;case 'sumAvgG':return (f.home.avgG||0)+(f.away.avgG||0);}return 0;}
+function sortNote(f,m){switch(m){case 'overallFormDiff':var d=overallFormDiff(f);return "Form &Delta; "+(d>0?"+":"")+d;case 'venueFormDiff':var d2=venueFormDiff(f);return "H/A &Delta; "+(d2>0?"+":"")+d2;case 'homeAvgG':return "Home AVG.G "+dp2(f.home.avgG);case 'awayAvgG':return "Away AVG.G "+dp2(f.away.avgG);case 'sumAvgG':return "&Sigma; AVG.G "+dp2((f.home.avgG||0)+(f.away.avgG||0));}return '';}
+var SORT_MODE='kickoff',SORT_DIR='asc',ACTIVE='all';
+function cardHTML(g){
+  var b=g.bet365||{},hOP=points(g.home.form),aOP=points(g.away.form),hSP=points(g.home.venueForm),aSP=points(g.away.venueForm);
+  var note=sortNote(g,SORT_MODE);
+  return '<div class="card"><div class="top"><span>'+g.date+'</span>'+(note?'<span class="sortnote">'+note+'</span>':'<span>Upcoming</span>')+'</div>'
+   +'<div class="ha"><span>HOME</span><span>AWAY</span></div>'
+   +'<div class="teams"><div class="home"><div class="tn">'+g.home.name+'</div><div class="pos">League: '+ord(g.home.pos)+'</div></div>'
+   +'<div class="v">v</div><div class="away"><div class="tn">'+g.away.name+'</div><div class="pos">League: '+ord(g.away.pos)+'</div></div></div>'
+   +'<div class="formline">'+formRow(g.home.form,g.home.goals,false)
+   +'<div class="ptsmid"><span class="pts">'+hOP+' pts</span> <span class="diff">'+diffTxt(hOP,aOP)+'</span> <span class="pts">'+aOP+' pts</span></div>'
+   +formRow(g.away.form,g.away.goals,true)+'</div>'
+   +'<div class="split"></div><div class="subhead"><span>Home form</span><span>Away form</span></div>'
+   +'<div class="formline">'+formRow(g.home.venueForm,g.home.venueGoals,false)
+   +'<div class="ptsmid"><span class="pts">'+hSP+' pts</span> <span class="diff">'+diffTxt(hSP,aSP)+'</span> <span class="pts">'+aSP+' pts</span></div>'
+   +formRow(g.away.venueForm,g.away.venueGoals,true)+'</div>'
+   +'<div style="margin-top:12px">'+statsBlock(g)+'</div>'+rangeBlock(g)
+   +'<div class="oddwrap"><div class="odds">'
+   +'<div class="odd"><div class="l">Home</div><div class="v">'+dp2(b.homeWin)+'</div></div>'
+   +'<div class="odd"><div class="l">Draw</div><div class="v">'+dp2(b.draw)+'</div></div>'
+   +'<div class="odd"><div class="l">Away</div><div class="v">'+dp2(b.awayWin)+'</div></div></div><div class="odds">'
+   +'<div class="odd"><div class="l">BTTS</div><div class="v">'+dp2(b.btts)+'</div></div>'
+   +'<div class="odd"><div class="l">Over 1.5</div><div class="v">'+dp2(b.over15)+'</div></div>'
+   +'<div class="odd"><div class="l">Over 2.5</div><div class="v">'+dp2(b.over25)+'</div></div></div></div></div>';
+}
+function render(){
+  var groups={};fixtures.filter(function(f){return ACTIVE==="all"||f.leagueCode===ACTIVE;}).forEach(function(f){(groups[f.leagueCode]=groups[f.leagueCode]||[]).push(f);});
+  var html="";
+  LEAGUE_ORDER.forEach(function(code){var list=groups[code];if(!list)return;
+    var s=list.slice().sort(function(a,b){return sortKey(a,SORT_MODE)-sortKey(b,SORT_MODE);});if(SORT_DIR==='desc')s.reverse();
+    html+='<div class="league-head"><span class="bar"></span> '+(LEAGUE_NAMES[code]||code)+' <span class="count">&middot; '+s.length+' fixtures</span></div><div class="grid">'+s.map(cardHTML).join("")+'</div>';});
+  document.getElementById("leagues").innerHTML=html||'<div style="color:var(--mut);padding:24px 2px;">No fixtures for this selection.</div>';
+}
+function bindGroup(sel,fn){var els=document.querySelectorAll(sel);for(var i=0;i<els.length;i++){els[i].addEventListener("click",function(){for(var j=0;j<els.length;j++)els[j].classList.remove("active");this.classList.add("active");fn(this);render();});}}
+bindGroup(".tab",function(el){ACTIVE=el.getAttribute("data-league");});
+bindGroup(".smode",function(el){STAT_MODE=el.getAttribute("data-mode");});
+document.getElementById("sortSel").addEventListener("change",function(e){SORT_MODE=e.target.value;SORT_DIR=SORT_MODE==='kickoff'?'asc':'desc';document.getElementById("dirBtn").innerHTML=SORT_DIR==='asc'?'&#9650;':'&#9660;';render();});
+document.getElementById("dirBtn").addEventListener("click",function(){SORT_DIR=SORT_DIR==='asc'?'desc':'asc';this.innerHTML=SORT_DIR==='asc'?'&#9650;':'&#9660;';render();});
+(function(){var t=document.getElementById("srcTag"),x=document.getElementById("srcTxt");
+  if(fixtures.length){t.classList.add("live");x.textContent=fixtures.length+" fixtures loaded";}else x.textContent="No fixtures — paste your table into RAWDATA";
+  buildIndex();render();})();
+</script>
+</body>
+</html>
